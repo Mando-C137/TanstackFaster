@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createServerOnlyFn } from "@tanstack/react-start";
 import { getCookie, setCookie } from "@tanstack/react-start/server";
 import pkg from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
@@ -7,7 +7,7 @@ import { env } from "@/env";
 
 const { compare, hash } = pkg;
 
-const getKey = createServerFn().handler(() => {
+const getKey = createServerOnlyFn(() => {
   const key = new TextEncoder().encode(env.AUTH_SECRET);
   return key;
 });
