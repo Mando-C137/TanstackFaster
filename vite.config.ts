@@ -1,9 +1,7 @@
-// vite.config.ts
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { nitro } from "nitro/vite";
 import viteReact from "@vitejs/plugin-react";
-import tsconfigPaths from "vite-tsconfig-paths";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig(() => ({
@@ -16,12 +14,12 @@ export default defineConfig(() => ({
     ),
   },
   plugins: [
-    // Enables Vite to resolve imports using path aliases.
-    tsconfigPaths(),
     tanstackStart({
       srcDirectory: "src", // This is the default
+
       router: {
         // Specifies the directory TanStack Router uses for your routes.
+
         routesDirectory: "app", // Defaults to "routes", relative to srcDirectory
       },
       serverFns: {
@@ -31,12 +29,11 @@ export default defineConfig(() => ({
         },
       },
     }),
-    nitro(),
     viteReact({
-      babel: {
-        plugins: ["babel-plugin-react-compiler"],
-      },
+      compiler: true,
     }),
+    nitro(),
     tailwindcss(),
   ],
+  resolve: { tsconfigPaths: true },
 }));

@@ -2,7 +2,6 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { createServerFn } from "@tanstack/react-start";
 import {
-  clearSession,
   deleteCookie,
   getCookies,
 } from "@tanstack/react-start/server";
@@ -104,9 +103,8 @@ export const signIn = createServerFn({ method: "POST" })
   });
 
 export const signOut = createServerFn({ method: "POST" }).handler(() => {
-  // clear session & cart
+  // Clear the custom JWT session and any related cookies.
   const c = getCookies();
 
   Object.keys(c).forEach((cookie) => deleteCookie(cookie));
-  clearSession({});
 });
