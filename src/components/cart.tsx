@@ -1,15 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { getCart } from "@/lib/cart";
+import { getCartQueryOptions } from "@/lib/useQuery/queryOptions";
 
 export function Cart() {
-  const getCartFn = useServerFn(getCart);
-
-  const { data: cart } = useQuery({
-    queryKey: ["cart"],
-    queryFn: () => getCartFn(),
-  });
-  if (!cart || cart.length == 0) {
+  const { data: cart } = useQuery(getCartQueryOptions);
+  if (!cart || cart.length === 0) {
     return null;
   }
   const totalQuantity = cart.reduce((acc, item) => acc + item.quantity, 0);

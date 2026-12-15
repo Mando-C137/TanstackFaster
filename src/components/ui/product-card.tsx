@@ -1,32 +1,6 @@
-import { useEffect } from "react";
 import type { Product } from "@/db/schema";
 import { Link } from "@/components/ui/link";
-
-interface ImageProps {
-  src: string;
-  alt: string;
-  width: number;
-  height: number;
-  quality?: number;
-  loading?: "eager" | "lazy";
-  decoding?: "sync" | "async" | "auto";
-  className?: string;
-}
-
-export function getProductLinkImageProps(
-  imageUrl: string,
-  productName: string,
-): ImageProps {
-  return {
-    width: 48,
-    height: 48,
-    quality: 65,
-    src: imageUrl,
-    alt: `A small picture of ${productName}`,
-    loading: "lazy",
-    decoding: "async",
-  };
-}
+import { ProductImagePrefetch } from "@/components/ui/product-image-prefetch";
 
 export function ProductLink(props: {
   imageUrl?: string | null;
@@ -37,31 +11,7 @@ export function ProductLink(props: {
 }) {
   const { category_slug, subcategory_slug, product, imageUrl } = props;
 
-  // prefetch the main image for the product page, if this is too heavy
-  // we could only prefetch the first few cards, then prefetch on hover
-  const prefetchImageProps: ImageProps = {
-    height: 256,
-    quality: 80,
-    width: 256,
-    src: imageUrl ?? "/placeholder.svg?height=64&width=64",
-    alt: `A small picture of ${product.name}`,
-    loading: "lazy",
-    decoding: "async",
-  };
-
-  useEffect(() => {
-    try {
-      const img = new Image();
-      // Don't interfer with important requests
-      img.fetchPriority = "low";
-      // Don't block the main thread with prefetch images
-      img.decoding = "async";
-      img.src = prefetchImageProps.src;
-    } catch (e) {
-      console.error("failed to preload", prefetchImageProps.src, e);
-    }
-  }, [prefetchImageProps.src]);
-
+  const prefetchSrc = imageUrl ?? "/placeholder.svg?height=64&width=64";
   const displayImageSrc = imageUrl ?? "/placeholder.svg?height=48&width=48";
 
   return (
@@ -75,6 +25,7 @@ export function ProductLink(props: {
         subcategory: subcategory_slug,
       }}
     >
+      <ProductImagePrefetch src={prefetchSrc} />
       <div className="py-2">
         <img
           loading={props.loading}

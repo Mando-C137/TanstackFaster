@@ -1,12 +1,43 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Suspense } from "react";
-import { queryOptions, useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
+import { createServerFn } from "@tanstack/react-start";
+import { setResponseHeaders } from "@tanstack/react-start/server";
+import {
+  CompositeComponent,
+  createCompositeComponent,
+} from "@tanstack/react-start/rsc";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { PlaceOrderAuth } from "../-auth";
-import { CartItems, TotalCost } from "./-dynamic";
-import { detailedCart } from "@/lib/cart";
+import type { ReactNode } from "react";
+import { OrderCartView } from "@/components/rsc/order-cart.server";
+
+const getOrderCartRsc = createServerFn({ method: "GET" }).handler(async () => {
+  setResponseHeaders(
+    new Headers({
+      "Cache-Control": "private, no-store",
+      Vary: "Cookie",
+    }),
+  );
+  const src = await createCompositeComponent(
+    (props: { children?: ReactNode }) => (
+      <OrderCartView placeOrderSlot={props.children} />
+    ),
+  );
+  return { src };
+});
+
+const orderCartRscQueryOptions = queryOptions({
+  queryKey: ["cart", "order-rsc"],
+  structuralSharing: false,
+  queryFn: () => getOrderCartRsc(),
+});
 
 export const Route = createFileRoute("/order/")({
+  staleTime: 0,
+  loader: ({ context }) =>
+    context.queryClient.query({
+      ...orderCartRscQueryOptions,
+      staleTime: "static",
+    }),
   head: () => ({
     meta: [
       {
@@ -18,12 +49,7 @@ export const Route = createFileRoute("/order/")({
 });
 
 function RouteComponent() {
-  const detailedCartFn = useServerFn(detailedCart);
-  const detailedCartQueryOptions = queryOptions({
-    queryKey: ["cart", "detailed"],
-    queryFn: () => detailedCartFn(),
-  });
-  const { data: cart = [] } = useQuery(detailedCartQueryOptions);
+  const { data } = useSuspenseQuery(orderCartRscQueryOptions);
 
   return (
     <main className="min-h-screen sm:p-4">
@@ -32,30 +58,9 @@ function RouteComponent() {
           <h1 className="text-accent1 text-2xl">Order</h1>
         </div>
 
-        <div className="flex grid-cols-3 flex-col gap-8 pt-4 lg:grid">
-          <div className="col-span-2">
-            <Suspense>
-              <CartItems cart={cart} />
-            </Suspense>
-          </div>
-
-          <div className="space-y-4">
-            <div className="rounded bg-gray-100 p-4">
-              <p className="font-semibold">
-                Merchandise{" "}
-                <Suspense>
-                  <TotalCost cart={cart} />
-                </Suspense>
-              </p>
-              <p className="text-sm text-gray-500">
-                Applicable shipping and tax will be added.
-              </p>
-            </div>
-            <Suspense>
-              <PlaceOrderAuth />
-            </Suspense>
-          </div>
-        </div>
+        <CompositeComponent src={data.src}>
+          <PlaceOrderAuth />
+        </CompositeComponent>
       </div>
     </main>
   );

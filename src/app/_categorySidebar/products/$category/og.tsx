@@ -1,6 +1,7 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
-import { getCategory } from "@/lib/queries";
+import { createFileRoute } from "@tanstack/react-router";
+import { queryCategory } from "@/lib/queries.server";
 import { generateOGImage } from "@/lib/og-image";
+import { safeDecodeURIComponent } from "@/lib/utils";
 
 export const alt = "About the category";
 export const size = {
@@ -17,12 +18,12 @@ export const Route = createFileRoute("/_categorySidebar/products/$category/og")(
       handlers: {
         GET: async ({ params, request }) => {
           const { category: categoryParam } = params;
-          const urlDecodedCategory = decodeURIComponent(categoryParam);
+          const urlDecodedCategory = safeDecodeURIComponent(categoryParam);
 
-          const category = await getCategory({ data: urlDecodedCategory });
+          const category = await queryCategory(urlDecodedCategory);
 
           if (!category) {
-            throw notFound();
+            return new Response("Not Found", { status: 404 });
           }
 
           const examples = category.subcollections

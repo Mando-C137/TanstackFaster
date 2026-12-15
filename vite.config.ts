@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import rsc from "@vitejs/plugin-rsc";
 import { nitro } from "nitro/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -15,25 +16,43 @@ export default defineConfig(() => ({
   },
   plugins: [
     tanstackStart({
-      srcDirectory: "src", // This is the default
-
+      srcDirectory: "src",
+      rsc: {
+        enabled: true,
+      },
       router: {
-        // Specifies the directory TanStack Router uses for your routes.
-
-        routesDirectory: "app", // Defaults to "routes", relative to srcDirectory
+        routesDirectory: "app",
       },
       serverFns: {
         generateFunctionId: ({ filename, functionName }) => {
-          // Return a custom ID string. If you return undefined, the default is used.
           return filename.replace(/\/|\\/g, "_") + "_" + functionName;
         },
       },
     }),
+    rsc(),
     viteReact({
       compiler: true,
     }),
     nitro(),
     tailwindcss(),
   ],
-  resolve: { tsconfigPaths: true },
+  ssr: {
+    external: ["linkedom", "cssom", "satori", "sharp", "pg", "bcryptjs"],
+  },
+  environments: {
+    ssr: {
+      resolve: {
+        external: ["linkedom", "cssom", "satori", "sharp", "pg", "bcryptjs"],
+      },
+    },
+    rsc: {
+      resolve: {
+        external: ["linkedom", "cssom", "satori", "sharp", "pg", "bcryptjs"],
+      },
+    },
+  },
+  resolve: {
+    tsconfigPaths: true,
+    dedupe: ["seroval", "seroval-plugins"],
+  },
 }));

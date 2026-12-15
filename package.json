@@ -72,11 +72,13 @@
     "@tanstack/eslint-config": "^0.4.0",
     "@tanstack/eslint-plugin-query": "^5.108.7",
     "@tanstack/eslint-plugin-router": "^1.163.0",
+    "@tanstack/intent": "^0.5.7",
     "@types/node": "^25.9.13",
     "@types/pg": "^8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-rsc": "^0.5.41",
     "drizzle-kit": "^0.31.9",
     "eslint": "^10",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -91,5 +93,10 @@
     "vite": "^8.4.4",
     "vite-tsconfig-paths": "^6.1.1"
   },
-  "packageManager": "pnpm@11.22.0"
+  "packageManager": "pnpm@11.22.0",
+  "intent": {
+    "skills": [
+      "@tanstack/*"
+    ]
+  }
 }

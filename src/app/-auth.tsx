@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { mutationOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { signIn, signOut, signUp } from "./-login/serverFunctions";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,17 +12,19 @@ import { Button } from "@/components/ui/button";
 import { getUserQueryOptions } from "@/lib/useQuery/queryOptions";
 
 export function LoginForm() {
+  const signInServerFn = useServerFn(signIn);
+  const signUpServerFn = useServerFn(signUp);
   const {
     mutate: signInFn,
     isPending: isSignInPending,
     data: signInError,
   } = useMutation(
     mutationOptions({
-      mutationFn: signIn,
+      mutationFn: signInServerFn,
       onSettled: (_1, _2, _3, _4, context) => {
         context.client.invalidateQueries({ queryKey: ["user"] });
         context.client.invalidateQueries({ queryKey: ["cart"] });
-        context.client.invalidateQueries({ queryKey: ["cart", "detailed"] });
+        context.client.invalidateQueries({ queryKey: ["order-history"] });
       },
     }),
   );
@@ -31,11 +34,11 @@ export function LoginForm() {
     data: signUpError,
   } = useMutation(
     mutationOptions({
-      mutationFn: signUp,
+      mutationFn: signUpServerFn,
       onSettled: (_1, _2, _3, _4, context) => {
         context.client.invalidateQueries({ queryKey: ["user"] });
         context.client.invalidateQueries({ queryKey: ["cart"] });
-        context.client.invalidateQueries({ queryKey: ["cart", "detailed"] });
+        context.client.invalidateQueries({ queryKey: ["order-history"] });
       },
     }),
   );
@@ -128,13 +131,14 @@ export function SignInSignUp() {
 }
 
 export function SignOut(props: { username: string }) {
+  const signOutServerFn = useServerFn(signOut);
   const { mutateAsync: signOutFn, isPending } = useMutation(
     mutationOptions({
-      mutationFn: signOut,
+      mutationFn: signOutServerFn,
       onSettled: (_1, _2, _3, _4, context) => {
         context.client.invalidateQueries({ queryKey: ["user"] });
         context.client.invalidateQueries({ queryKey: ["cart"] });
-        context.client.invalidateQueries({ queryKey: ["cart", "detailed"] });
+        context.client.invalidateQueries({ queryKey: ["order-history"] });
       },
     }),
   );

@@ -1,3 +1,4 @@
+import "@tanstack/react-start/server-only";
 import satori from "satori";
 import { GEIST_FONT_BASE64 } from "./font-data";
 

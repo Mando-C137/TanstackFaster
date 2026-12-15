@@ -7,12 +7,9 @@ import {
   useParams,
   useRouter,
 } from "@tanstack/react-router";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools/production";
-import { TanStackRouterDevtoolsInProd as TanStackRouterDevtools } from "@tanstack/react-router-devtools";
-// import { SpeedInsights } from "@vercel/speed-insights/react";
 import { Analytics } from "@vercel/analytics/react";
 import { MenuIcon } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import appCss from "./globals.css?url";
 import { WelcomeToast } from "./-welcome-toast";
@@ -24,6 +21,18 @@ import { Cart } from "@/components/cart";
 import { Link } from "@/components/ui/link";
 import { getURL } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+
+const LazyReactQueryDevtools = lazy(() =>
+  import("@tanstack/react-query-devtools/production").then((m) => ({
+    default: m.ReactQueryDevtools,
+  })),
+);
+
+const LazyTanStackRouterDevtools = lazy(() =>
+  import("@tanstack/react-router-devtools").then((m) => ({
+    default: m.TanStackRouterDevtoolsInProd,
+  })),
+);
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
@@ -43,17 +52,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             name: "description",
             content: `A performant site built with TanstackStart`,
           },
-          { name: "og:title", content: "TanStackFaster" },
+          { property: "og:title", content: "TanStackFaster" },
           {
-            name: "og:description",
+            property: "og:description",
             content: `A performant site built with TanstackStart`,
           },
           {
-            name: "og:url",
+            property: "og:url",
             content: `${url}`,
           },
           {
-            name: "og:image:url",
+            property: "og:image:url",
             content: `${url}/opengraph-image.png`,
           },
         ],
@@ -88,7 +97,7 @@ function RootLayout({ children }: React.PropsWithChildren) {
     <html lang="en" className="h-full">
       <head>
         <HeadContent />
-      {/* <script
+        {/* <script
       crossOrigin="anonymous"
       src="//unpkg.com/react-scan/dist/auto.global.js"
       ></script> */}
@@ -191,8 +200,10 @@ function RootLayout({ children }: React.PropsWithChildren) {
         </Button>
         {showDevtools && (
           <ClientOnly>
-            <ReactQueryDevtools buttonPosition="bottom-left" />
-            <TanStackRouterDevtools position="bottom-right" />
+            <Suspense fallback={null}>
+              <LazyReactQueryDevtools buttonPosition="bottom-left" />
+              <LazyTanStackRouterDevtools position="bottom-right" />
+            </Suspense>
           </ClientOnly>
         )}
         <Scripts />

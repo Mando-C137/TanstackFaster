@@ -1,79 +1,88 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
+import { renderServerComponent } from "@tanstack/react-start/rsc";
+import { z } from "zod";
 import { alt, contentType, size } from "./og";
-import { ProductLink } from "@/components/ui/product-card";
-import {
-  getProductsForSubcategory,
-  getSubcategory,
-  getSubcategoryProductCount,
-} from "@/lib/queries";
+import { SubcategoryView } from "@/components/rsc/subcategory-view.server";
 import { cacheHeadersFn } from "@/lib/cache";
+import { cacheLife } from "@/lib/cache.server";
+import {
+  querySubcategory,
+  querySubcategoryProductCount,
+} from "@/lib/queries.server";
 import { getURL, safeDecodeURIComponent } from "@/lib/utils";
 
-// export async function generateStaticParams() {
-//   const results = await db.query.subcategories.findMany({
-//     with: {
-//       subcollection: {
-//         with: {
-//           category: true,
-//         },
-//       },
-//     },
-//   });
-//   return results.map((s) => ({
-//     category: s.subcollection.category.slug,
-//     subcategory: s.slug,
-//   }));
-// }
-
-export const Route = createFileRoute(
-  "/_categorySidebar/products/$category/$subcategory/",
-)({
-  loader: async ({ params }) => {
-    const urlDecodedSubcategory = safeDecodeURIComponent(params.subcategory);
-    const [products, countRes] = await Promise.all([
-      getProductsForSubcategory({ data: urlDecodedSubcategory }),
-      getSubcategoryProductCount({ data: urlDecodedSubcategory }),
-    ]);
-
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    if (!products) {
-      throw notFound();
-    }
-    return { products, countRes };
-  },
-  component: Page,
-  head: async ({ loaderData, params, match: { pathname } }) => {
-    if (!loaderData) return {};
-
-    const urlDecodedSubcategory = safeDecodeURIComponent(params.subcategory);
-
-    const [subcategory, rows] = await Promise.all([
-      getSubcategory({ data: { subcategorySlug: urlDecodedSubcategory } }),
-      getSubcategoryProductCount({ data: urlDecodedSubcategory }),
+const getSubcategoryPageRsc = createServerFn({ method: "GET" })
+  .validator(
+    z.object({
+      category: z.string().min(1),
+      subcategory: z.string().min(1),
+    }),
+  )
+  .handler(async ({ data }) => {
+    cacheLife("forever");
+    const subcategorySlug = safeDecodeURIComponent(data.subcategory);
+    const [subcategory, countRes] = await Promise.all([
+      querySubcategory(subcategorySlug),
+      querySubcategoryProductCount(subcategorySlug),
     ]);
 
     if (!subcategory) {
       throw notFound();
     }
 
-    const description = rows[0]?.count
-      ? `Choose from over ${rows[0]?.count - 1} products in ${subcategory.name}. In stock and ready to ship.`
-      : undefined;
+    const Content = await renderServerComponent(
+      <SubcategoryView
+        categoryParam={data.category}
+        subcategoryParam={data.subcategory}
+        subcategorySlug={subcategorySlug}
+      />,
+    );
 
+    return {
+      Content,
+      meta: {
+        name: subcategory.name,
+        count: countRes[0]?.count ?? 0,
+      },
+    };
+  });
+
+export const Route = createFileRoute(
+  "/_categorySidebar/products/$category/$subcategory/",
+)({
+  loader: ({ params }) =>
+    getSubcategoryPageRsc({
+      data: {
+        category: params.category,
+        subcategory: params.subcategory,
+      },
+    }),
+  component: Page,
+  head: ({ loaderData, match: { pathname } }) => {
+    if (!loaderData) {
+      return {};
+    }
+    const { name, count } = loaderData.meta;
+    const description = count
+      ? `Choose from over ${count - 1} products in ${name}. In stock and ready to ship.`
+      : undefined;
     const url = `${getURL()}${pathname}`;
 
     return {
       meta: [
-        { title: `${subcategory.name} | TanstackFaster` },
-        { name: "description", content: description },
-        { name: "og:title", content: subcategory.name },
-        { name: "og:url", content: url },
-        { name: "og:description", content: description },
-        { name: "og:image:url", content: `${url}og` },
-        { name: "og:image:type", content: contentType },
-        { name: "og:image:width", content: `${size.width}` },
-        { name: "og:image:height", content: `${size.height}` },
-        { name: "og:image:alt", content: alt },
+        { title: `${name} | TanstackFaster` },
+        ...(description ? [{ name: "description", content: description }] : []),
+        { property: "og:title", content: name },
+        { property: "og:url", content: url },
+        ...(description
+          ? [{ property: "og:description", content: description }]
+          : []),
+        { property: "og:image:url", content: `${url}og` },
+        { property: "og:image:type", content: contentType },
+        { property: "og:image:width", content: `${size.width}` },
+        { property: "og:image:height", content: `${size.height}` },
+        { property: "og:image:alt", content: alt },
       ],
     };
   },
@@ -81,32 +90,6 @@ export const Route = createFileRoute(
 });
 
 function Page() {
-  const { subcategory, category } = Route.useParams();
-  // const urlDecodedCategory = decodeURIComponent(category);
-  const { products, countRes } = Route.useLoaderData();
-
-  const finalCount = countRes[0]?.count;
-  return (
-    <div className="container mx-auto p-4">
-      {finalCount > 0 ? (
-        <h1 className="mb-2 border-b-2 text-sm font-bold">
-          {finalCount} {finalCount === 1 ? "Product" : "Products"}
-        </h1>
-      ) : (
-        <p>No products for this subcategory</p>
-      )}
-      <div className="flex flex-row flex-wrap gap-2">
-        {products.map((product) => (
-          <ProductLink
-            key={product.name}
-            loading="eager"
-            category_slug={category}
-            subcategory_slug={subcategory}
-            product={product}
-            imageUrl={product.image_url}
-          />
-        ))}
-      </div>
-    </div>
-  );
+  const { Content } = Route.useLoaderData();
+  return <>{Content}</>;
 }

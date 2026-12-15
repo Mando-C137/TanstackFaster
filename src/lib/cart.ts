@@ -1,63 +1,28 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getCookie, setCookie } from "@tanstack/react-start/server";
-import { z } from "zod";
-import { db } from "@/db";
+import { setResponseHeaders } from "@tanstack/react-start/server";
+import { queryDetailedCart, readCartCookie } from "./cart.server";
+import type { CartItem } from "./cart.server";
 
-const cartSchema = z.array(
-  z.object({
-    productSlug: z.string(),
-    quantity: z.number(),
-  }),
+export type { CartItem };
+
+export const getCart = createServerFn({ method: "GET" }).handler(() => {
+  setResponseHeaders(
+    new Headers({
+      "Cache-Control": "private, no-store",
+      Vary: "Cookie",
+    }),
+  );
+  return readCartCookie();
+});
+
+export const detailedCart = createServerFn({ method: "GET" }).handler(
+  async () => {
+    setResponseHeaders(
+      new Headers({
+        "Cache-Control": "private, no-store",
+        Vary: "Cookie",
+      }),
+    );
+    return queryDetailedCart();
+  },
 );
-
-export type CartItem = z.infer<typeof cartSchema>[number];
-
-export const updateCart = createServerFn()
-  .validator((a: Array<CartItem>) => a)
-  .handler(({ data }) => {
-    setCookie("cart", JSON.stringify(data), {
-      httpOnly: true,
-      secure: import.meta.env.PROD,
-      sameSite: "strict",
-      maxAge: 60 * 60 * 24 * 7, // 1 week
-    });
-  });
-
-export const getCart = createServerFn().handler(() => {
-  const cart = getCookie("cart");
-  if (!cart) {
-    return [];
-  }
-  try {
-    return cartSchema.parse(JSON.parse(cart));
-  } catch {
-    console.error("Failed to parse cart cookie");
-    return [];
-  }
-});
-
-export const detailedCart = createServerFn().handler(async () => {
-  const cart = await getCart();
-
-  const products = await db.query.products.findMany({
-    where: (productsB, { inArray }) =>
-      inArray(
-        productsB.slug,
-        cart.map((item) => item.productSlug),
-      ),
-    with: {
-      subcategory: {
-        with: {
-          subcollection: true,
-        },
-      },
-    },
-  });
-
-  const withQuantity = products.map((product) => ({
-    ...product,
-    quantity:
-      cart.find((item) => item.productSlug === product.slug)?.quantity ?? 0,
-  }));
-  return withQuantity;
-});

@@ -5,6 +5,10 @@ export const Route = createFileRoute("/api/debug/")({
   server: {
     handlers: {
       GET: () => {
+        if (!import.meta.env.DEV) {
+          return new Response("Not Found", { status: 404 });
+        }
+
         const headers = getRequestHeaders();
         const cookieStore = getCookies();
         const stringifyCookies = JSON.stringify(cookieStore, null, 2);
@@ -14,15 +18,10 @@ export const Route = createFileRoute("/api/debug/")({
           2,
         );
 
-        console.log("headers", stringifyHeaders);
-        console.log("cookies", stringifyCookies);
-
-        const responseObj = {
+        return Response.json({
           headers: stringifyHeaders,
           cookies: stringifyCookies,
-        };
-
-        return Response.json(responseObj);
+        });
       },
     },
   },

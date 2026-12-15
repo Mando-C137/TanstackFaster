@@ -1,3 +1,5 @@
+"use client";
+
 import { Link as TanstackStartLink, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import type { LinkProps } from "@tanstack/react-router";

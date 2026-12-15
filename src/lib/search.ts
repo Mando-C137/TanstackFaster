@@ -1,16 +1,18 @@
 import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
-import { getSearchResults } from "@/lib/queries";
+import { z } from "zod";
+import { querySearchResults } from "@/lib/queries.server";
 
 export const search = createServerFn({ method: "GET" })
-  .validator((searchTerm: string) => ({ searchTerm }))
-  .handler(async ({ data: { searchTerm } }) => {
-    if (!searchTerm || !searchTerm.length) {
+  .validator(z.string())
+  .handler(async ({ data: searchTerm }) => {
+    const trimmed = searchTerm.trim();
+    if (!trimmed) {
       return [];
     }
 
-    const results = await getSearchResults({ data: searchTerm });
+    const results = await querySearchResults(trimmed);
 
     const searchResults: ProductSearchResult = results.map((item) => {
       const href = `/products/${item.categories.slug}/${item.subcategories.slug}/${item.products.slug}`;
@@ -37,10 +39,7 @@ export type ProductSearchResult = Array<{
 export const getSearchQueryOptions = (searchTerm: string) =>
   queryOptions({
     queryKey: ["search", searchTerm],
-    queryFn: async () => {
-      const results = await search({ data: searchTerm });
-      return results;
-    },
-    enabled: searchTerm.length > 0,
+    queryFn: () => search({ data: searchTerm }),
+    enabled: searchTerm.trim().length > 0,
     staleTime: 1000 * 60 * 10, // 10 minutes
   });

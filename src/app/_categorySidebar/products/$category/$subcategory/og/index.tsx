@@ -1,7 +1,8 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { cacheHeadersFn } from "@/lib/cache";
-import { getSubcategory } from "@/lib/queries";
+import { querySubcategory } from "@/lib/queries.server";
 import { generateOGImage } from "@/lib/og-image";
+import { safeDecodeURIComponent } from "@/lib/utils";
 
 // Image metadata
 export const alt = "About the subcategory";
@@ -21,14 +22,12 @@ export const Route = createFileRoute(
     handlers: {
       GET: async ({ params, request }) => {
         const { subcategory: subcategoryParam } = params;
-        const urlDecodedCategory = decodeURIComponent(subcategoryParam);
+        const urlDecodedSubcategory = safeDecodeURIComponent(subcategoryParam);
 
-        const subcategory = await getSubcategory({
-          data: { subcategorySlug: urlDecodedCategory },
-        });
+        const subcategory = await querySubcategory(urlDecodedSubcategory);
 
         if (!subcategory) {
-          throw notFound();
+          return new Response("Not Found", { status: 404 });
         }
 
         const description = `Choose from our selection of ${subcategory.name}. In stock and ready to ship.`;

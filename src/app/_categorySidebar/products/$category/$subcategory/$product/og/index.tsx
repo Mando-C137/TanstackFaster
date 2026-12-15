@@ -1,6 +1,7 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
-import { getProductDetails } from "@/lib/queries";
+import { createFileRoute } from "@tanstack/react-router";
+import { queryProductDetails } from "@/lib/queries.server";
 import { generateOGImage } from "@/lib/og-image";
+import { safeDecodeURIComponent } from "@/lib/utils";
 
 // Image metadata
 export const alt = "About the product";
@@ -22,13 +23,11 @@ export const Route = createFileRoute(
     handlers: {
       GET: async ({ params, request }) => {
         const { product } = params;
-        const urlDecodedProduct = decodeURIComponent(product);
-        const productData = await getProductDetails({
-          data: urlDecodedProduct,
-        });
+        const urlDecodedProduct = safeDecodeURIComponent(product);
+        const productData = await queryProductDetails(urlDecodedProduct);
 
         if (!productData) {
-          throw notFound();
+          return new Response("Not Found", { status: 404 });
         }
 
         const url = new URL(request.url);

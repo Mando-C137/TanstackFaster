@@ -1,4 +1,4 @@
-import { createServerOnlyFn } from "@tanstack/react-start";
+import "@tanstack/react-start/server-only";
 import { getCookie, setCookie } from "@tanstack/react-start/server";
 import pkg from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
@@ -7,10 +7,9 @@ import { env } from "@/env";
 
 const { compare, hash } = pkg;
 
-const getKey = createServerOnlyFn(() => {
-  const key = new TextEncoder().encode(env.AUTH_SECRET);
-  return key;
-});
+function getKey() {
+  return new TextEncoder().encode(env.AUTH_SECRET);
+}
 const SALT_ROUNDS = 10;
 
 export async function hashPassword(password: string) {
@@ -34,11 +33,11 @@ export async function signToken(payload: SessionData) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("1 day from now")
-    .sign(await getKey());
+    .sign(getKey());
 }
 
 export async function verifyToken(input: string) {
-  const { payload } = await jwtVerify(input, await getKey(), {
+  const { payload } = await jwtVerify(input, getKey(), {
     algorithms: ["HS256"],
   });
   return payload as SessionData;
@@ -60,7 +59,7 @@ export async function setSession(user: NewUser) {
   setCookie("session", encryptedSession, {
     expires: expiresInOneDay,
     httpOnly: true,
-    secure: true,
+    secure: import.meta.env.PROD,
     sameSite: "lax",
   });
 }
